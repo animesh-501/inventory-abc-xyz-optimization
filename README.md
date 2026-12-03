@@ -4,6 +4,23 @@
 
 `SQL (DuckDB)` `Python` `pandas` `NumPy` `SciPy` `matplotlib` `Croston / SBA / TSB` `Empirical safety stock`
 
+## Case map
+
+The project is written up as a company case: a UK online gift wholesaler whose inventory manager holds $1.35M of stock, fills 88% of demand, and asks which stock rules actually save money ([chapter 1](case-study/01_company_and_question.md)).
+
+| # | Chapter | Status | Result so far |
+|---|---|---|---|
+| 1 | Company and question | Done | Inventory manager: service targets, when to stop reordering, safety stock for lumpy items |
+| 2 | Data audit | Done | Duplicated week removed; cancellations netted against their orders; no cost data |
+| 3 | What happened | Done | 24% of products make 80% of revenue; 92% are erratic ("Z") |
+| 4 | Why | Partly there | Customers order in batches; which customers drive it is next |
+| 5 | What will happen | Done | Croston/SBA needs 12.2% more stock; TSB matches the 13-week average |
+| 6 | What to do | Done | Stop reordering after 8 weeks without a sale: −12.6% stock; with empirical safety stock −18.5% |
+| 7 | What failed | Done | Textbook ABC/XYZ targets saved nothing; tuned targets overfit |
+| 8 | Rollout and monitoring | To do | |
+| 9 | Startup vs big company | To do | |
+| 10 | Dashboard and summary | To do | |
+
 ---
 
 ## Results
