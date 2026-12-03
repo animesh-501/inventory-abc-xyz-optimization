@@ -9,6 +9,7 @@ import pandas as pd  # noqa: E402
 import charts  # noqa: E402
 import config as C  # noqa: E402
 import data  # noqa: E402
+import empirical  # noqa: E402
 import intermittent  # noqa: E402
 import optimize  # noqa: E402
 
@@ -41,6 +42,18 @@ def main():
     print("\nForecast accuracy, intermittent/lumpy SKUs, one week ahead\n", im["accuracy"].round(4).to_string(index=False))
     print("\nSensitivity to the smoothing constant\n", im["sensitivity"].round(4).to_string(index=False))
 
+    em = empirical.run(t["weekly_demand"], seg)
+    print("\nSafety stock from empirical 3-week demand quantiles, full year 2 (compared at the current policy's fill rate)\n",
+          em["comparison"].round(4).to_string(index=False))
+    print("\nShare of 3-week windows covered by the 95% order-up-to level (SKUs that sold in year 2)\n",
+          em["coverage"].round(4).to_string(index=False))
+    print("\nBy demand class: each class's own trade-off, compared at its current fill rate\n",
+          em["by_class"].round(4).to_string(index=False))
+    print(f"\nSame overall fill rate: empirical target {em['matched_level']:.4f} vs normal formula at 95%\n",
+          em["matched"].round(4).to_string(index=False))
+    print("\nHistory used for the quantiles\n", em["sensitivity"].round(4).to_string(index=False))
+    print(f"\nSKUs (sold in year 1) whose top 3 three-week windows all contain their biggest week: {em['top3_one_week_share']:.3f}")
+
     comp = opt["comparison"].set_index(["policy", "window"])
     best = dormancy.iloc[1]
     summary = {
@@ -68,6 +81,12 @@ def main():
         **{f"{k}_forecast_on_dead_skus": im["accuracy"].set_index("method").loc[m, "forecast_on_dead_skus"]
            for k, m in [("ma13", "13-week average (current)"), ("sba", "SBA on intermittent/lumpy SKUs"),
                         ("tsb", "TSB on intermittent/lumpy SKUs")]},
+        **{f"{k}_vs_current_same_fill": em["comparison"].set_index("method").loc[m, "inventory_vs_current_same_fill"]
+           for k, m in [("empirical_ss", "Empirical safety stock"), ("empirical_order_up_to", "Empirical order-up-to"),
+                        ("empirical_ss_dormancy8", "Empirical safety stock + 8-week dormancy rule")]},
+        "empirical_ss_matched_target": em["matched_level"],
+        "normal95_coverage_3wk_live": em["coverage"].normal_formula.iloc[0],
+        "empirical95_coverage_3wk_live": em["coverage"].empirical_safety_stock.iloc[0],
     }
     print("\nSummary\n", pd.Series(summary).to_string())
 
@@ -83,9 +102,15 @@ def main():
     im["curves"].to_csv(C.OUT_DIR / "intermittent_tradeoff.csv", index=False)
     im["accuracy"].to_csv(C.OUT_DIR / "intermittent_accuracy.csv", index=False)
     im["sensitivity"].to_csv(C.OUT_DIR / "intermittent_sensitivity.csv", index=False)
+    em["comparison"].to_csv(C.OUT_DIR / "empirical_comparison.csv", index=False)
+    em["curves"].to_csv(C.OUT_DIR / "empirical_tradeoff.csv", index=False)
+    em["coverage"].to_csv(C.OUT_DIR / "empirical_coverage.csv", index=False)
+    em["by_class"].merge(em["safety_by_class"], on="sb_class").to_csv(C.OUT_DIR / "empirical_by_class.csv", index=False)
+    em["matched"].to_csv(C.OUT_DIR / "empirical_same_fill_split.csv", index=False)
+    em["sensitivity"].to_csv(C.OUT_DIR / "empirical_sensitivity.csv", index=False)
     pd.Series(summary).to_csv(C.OUT_DIR / "summary.csv", header=["value"])
 
-    charts.make_all(t, opt, dormancy, im)
+    charts.make_all(t, opt, dormancy, im, em)
     print("\nOutputs written to outputs and charts")
 
 

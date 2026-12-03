@@ -87,33 +87,79 @@ Sensitivity to the smoothing constant
    SBA   0.30                          0.0665
    TSB   0.30                         -0.0364
 
+Safety stock from empirical 3-week demand quantiles, full year 2 (compared at the current policy's fill rate)
+                                        method  fill_rate_at_95_target  inventory_at_95_target  inventory_at_current_fill  inventory_vs_current_same_fill
+                     Normal formula (current)                  0.8801            1350093.2122               1350093.2122                          0.0000
+                       Empirical safety stock                  0.9137            1797475.7825               1184647.7941                         -0.1225
+                        Empirical order-up-to                  0.8998            1721706.7082               1242563.9359                         -0.0796
+        Normal formula + 8-week dormancy rule                  0.8797            1179502.1476               1182462.1954                         -0.1242
+Empirical safety stock + 8-week dormancy rule                  0.9133            1560969.4292               1100308.4885                         -0.1850
+
+Share of 3-week windows covered by the 95% order-up-to level (SKUs that sold in year 2)
+                        group  skus  normal_formula  empirical_safety_stock
+All SKUs that sold in year 2  3204          0.9213                  0.9410
+                      Smooth   131          0.9284                  0.9472
+                     Erratic   714          0.9315                  0.9522
+                Intermittent   624          0.9045                  0.9287
+                       Lumpy  1735          0.9226                  0.9403
+
+By demand class: each class's own trade-off, compared at its current fill rate
+     sb_class  skus  current_fill  current_inventory  emp_ss_fill_at_95  emp_ss_inventory_at_95  emp_ss_vs_current_same_fill  emp_s_fill_at_95  emp_s_inventory_at_95  emp_s_vs_current_same_fill
+      smooth   134        0.9426         81116.7523             0.9554              93410.0826                       0.0016            0.9585            101396.8203                      0.0443
+     erratic   736        0.8859        393212.2645             0.9234             513191.1927                      -0.0448            0.9158            504123.9976                     -0.0237
+intermittent   942        0.8942        171228.8074             0.9271             233302.5568                       0.0446            0.9080            196096.0321                      0.0271
+       lumpy  2351        0.8287        704535.3880             0.8694             957571.9504                      -0.1979            0.8414            920089.8581                      0.0727
+
+Same overall fill rate: empirical target 0.9175 vs normal formula at 95%
+                         group  empirical_target  skus  current_fill  empirical_fill  current_inventory  empirical_inventory  inventory_change  lost_sales_change
+      Smooth (sold in year 2)            0.9175   131        0.9426          0.9413         80140.7010           79522.3689         -618.3321          1577.3771
+     Erratic (sold in year 2)            0.9175   714        0.8859          0.8892        383247.5750          374918.5031        -8329.0719         -9416.6232
+Intermittent (sold in year 2)            0.9175   624        0.8942          0.9083        159009.1651          184797.2726        25788.1074        -19816.3042
+       Lumpy (sold in year 2)            0.9175  1735        0.8287          0.8200        509859.0586          434800.3721       -75058.6864         19543.6054
+         Never sold in year 2            0.9175   959           NaN             NaN        217836.7125          111391.5189      -106445.1935          8111.9451
+                     All SKUs            0.9175  4163        0.8801          0.8801       1350093.2122         1185430.0357      -164663.1765             0.0002
+
+History used for the quantiles
+                            history  fill_rate_at_95_target  inventory_vs_current_same_fill
+                          26 weeks                  0.8795                          0.0794
+                          52 weeks                  0.9137                         -0.1225
+All history to date (52-104 weeks)                  0.9128                         -0.1301
+
+SKUs (sold in year 1) whose top 3 three-week windows all contain their biggest week: 0.487
+
 Summary
- skus_segmented                         4.163000e+03
-share_skus_Z                           9.178477e-01
-share_revenue_Z                        6.712648e-01
-share_skus_A                           2.387701e-01
-year2_demand_value                     7.716227e+06
-uniform95_fill_rate                    8.800719e-01
-uniform95_avg_inventory                1.350093e+06
-textbook_vs_uniform_same_fill_year    -3.481447e-04
-textbook_vs_uniform_same_fill_test    -1.201638e-02
-optimized_vs_uniform_same_fill_fit    -5.671832e-02
-optimized_vs_uniform_same_fill_test    2.059229e-03
-dead_skus_not_sold_in_year2            9.590000e+02
-dead_share_of_skus                     2.303627e-01
-dead_avg_inventory_value_on_them       2.178367e+05
-dead_share_of_inventory                1.613494e-01
-dormancy8_inventory_change            -1.263550e-01
-dormancy8_extra_lost_sales             2.864014e+03
-dormancy8_fill_rate                    8.797008e-01
-intermittent_or_lumpy_skus             3.293000e+03
-intermittent_or_lumpy_dead_skus        9.340000e+02
-sba_vs_current_same_fill               1.219936e-01
-tsb_vs_current_same_fill              -1.399823e-03
-dormancy8_vs_current_same_fill        -1.241626e-01
-tsb_dormancy8_vs_current_same_fill    -1.348927e-01
-ma13_forecast_on_dead_skus             2.249248e+04
-sba_forecast_on_dead_skus              1.985985e+06
-tsb_forecast_on_dead_skus              5.707148e+04
+ skus_segmented                                 4.163000e+03
+share_skus_Z                                   9.178477e-01
+share_revenue_Z                                6.712648e-01
+share_skus_A                                   2.387701e-01
+year2_demand_value                             7.716227e+06
+uniform95_fill_rate                            8.800719e-01
+uniform95_avg_inventory                        1.350093e+06
+textbook_vs_uniform_same_fill_year            -3.481447e-04
+textbook_vs_uniform_same_fill_test            -1.201638e-02
+optimized_vs_uniform_same_fill_fit            -5.671832e-02
+optimized_vs_uniform_same_fill_test            2.059229e-03
+dead_skus_not_sold_in_year2                    9.590000e+02
+dead_share_of_skus                             2.303627e-01
+dead_avg_inventory_value_on_them               2.178367e+05
+dead_share_of_inventory                        1.613494e-01
+dormancy8_inventory_change                    -1.263550e-01
+dormancy8_extra_lost_sales                     2.864014e+03
+dormancy8_fill_rate                            8.797008e-01
+intermittent_or_lumpy_skus                     3.293000e+03
+intermittent_or_lumpy_dead_skus                9.340000e+02
+sba_vs_current_same_fill                       1.219936e-01
+tsb_vs_current_same_fill                      -1.399823e-03
+dormancy8_vs_current_same_fill                -1.241626e-01
+tsb_dormancy8_vs_current_same_fill            -1.348927e-01
+ma13_forecast_on_dead_skus                     2.249248e+04
+sba_forecast_on_dead_skus                      1.985985e+06
+tsb_forecast_on_dead_skus                      5.707148e+04
+empirical_ss_vs_current_same_fill             -1.225437e-01
+empirical_order_up_to_vs_current_same_fill    -7.964582e-02
+empirical_ss_dormancy8_vs_current_same_fill   -1.850129e-01
+empirical_ss_matched_target                    9.174519e-01
+normal95_coverage_3wk_live                     9.212734e-01
+empirical95_coverage_3wk_live                  9.409551e-01
 
 Outputs written to outputs and charts

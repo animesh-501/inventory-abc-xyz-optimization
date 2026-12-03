@@ -138,10 +138,70 @@ def intermittent_forecasts(res):
     _save(fig, "05_intermittent_forecasts.png")
 
 
-def make_all(t, opt, dormancy, intermittent=None):
+def empirical_safety_stock(res):
+    """Left: stock vs fill rate, normal formula vs empirical quantiles. Right: where the stock changes at equal fill."""
+    cur, emp = "Normal formula (current)", "Empirical safety stock"
+    cur_d, emp_d = "Normal formula + 8-week dormancy rule", emp + " + 8-week dormancy rule"
+    style = {cur: (MUTED, "-", "Normal formula (today)"), emp: (ACCENT, "-", "Empirical 3-week quantiles"),
+             cur_d: (MUTED, "--", "Normal formula + 8-week dormancy rule"),
+             emp_d: (GOOD, "-", "Empirical + 8-week dormancy rule")}
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(11.5, 4.6), gridspec_kw={"width_ratios": [1.35, 1]})
+    curves = res["curves"][res["curves"].target >= 0.8]
+    for m, (color, ls, label) in style.items():
+        g = curves[curves.method == m].sort_values("target")
+        ax.plot(g.avg_inventory_value / 1e6, g.revenue_fill_rate * 100, color=color, ls=ls, lw=2, marker="o",
+                ms=3.2, label=label)
+    f = res["current_fill"] * 100
+    ax.axhline(f, color=INK, lw=0.8, ls=":")
+    ax.text(2.62, f + 0.3, f"today's fill rate {res['current_fill']:.1%}", fontsize=8.5, color=MUTED, ha="right")
+    comp = res["comparison"].set_index("method")
+    matched = res["matched"].set_index("group").loc["All SKUs"]
+    labels = {emp: matched.empirical_inventory / matched.current_inventory - 1,
+              emp_d: comp.loc[emp_d, "inventory_vs_current_same_fill"]}
+    for m, offset, va in [(emp, (6, -14), "top"), (emp_d, (-8, 8), "bottom")]:
+        x = comp.loc[m, "inventory_at_current_fill"] if m == emp_d else matched.empirical_inventory
+        ax.scatter([x / 1e6], [f], color=style[m][0], s=40, zorder=5)
+        ax.annotate(f"{labels[m]:+.1%} stock", (x / 1e6, f), xytext=offset, textcoords="offset points",
+                    fontsize=8.5, color=style[m][0], ha="left" if m == emp else "right", va=va, fontweight="bold")
+    g = curves[curves.method == emp].set_index("target")
+    ax.annotate("94% -> 96% target: the quantile reaches\nthe year's biggest order, stock jumps 63%",
+                ((g.loc[0.94, "avg_inventory_value"] + g.loc[0.96, "avg_inventory_value"]) / 2e6,
+                 (g.loc[0.94, "revenue_fill_rate"] + g.loc[0.96, "revenue_fill_rate"]) * 50),
+                xytext=(-10, -95), textcoords="offset points", fontsize=8, color=MUTED,
+                arrowprops={"arrowstyle": "-", "color": LIGHT, "lw": 0.8})
+    ax.set_xlabel("Average inventory value, $ millions (at selling price)")
+    ax.set_ylabel("Revenue fill rate")
+    ax.yaxis.set_major_formatter(mtick.PercentFormatter(decimals=0))
+    ax.yaxis.set_major_locator(mtick.MultipleLocator(2))
+    ax.legend(loc="lower right", fontsize=8)
+    ax.set_title("Same service targets (80% ... 99.5%), two ways to size safety stock")
+
+    m = res["matched"].set_index("group").drop(index="All SKUs")
+    labels = [i.replace(" (sold in year 2)", "") for i in m.index]
+    vals = m.inventory_change / 1e3
+    bars = bx.barh(labels, vals, color=[GOOD if v < 0 else WARN for v in vals], height=0.55)
+    bx.set_axisbelow(True)
+    notes = [f"{v:+,.0f}K" + ("" if r.current_fill != r.current_fill else f"   fill {r.current_fill:.1%} -> {r.empirical_fill:.1%}")
+             for v, r in zip(vals, m.itertuples())]
+    for b, v, txt in zip(bars, vals, notes):
+        bx.text(4 if v < 0 else v + 4, b.get_y() + b.get_height() / 2, txt, va="center", fontsize=8.5, color=INK)
+    bx.axvline(0, color=INK, lw=0.8)
+    bx.invert_yaxis()
+    bx.set_xlim(vals.min() * 1.15, 150)
+    bx.grid(axis="y", visible=False)
+    bx.set_xlabel("Change in average stock, $K (at selling price)")
+    total = res["matched"].set_index("group").loc["All SKUs"]
+    bx.set_title(f"Where the stock moves at the same fill rate\n(total {total.inventory_change / 1e3:+,.0f}K, "
+                 f"{total.inventory_change / total.current_inventory:+.1%})", fontsize=11)
+    _save(fig, "06_empirical_safety_stock.png")
+
+
+def make_all(t, opt, dormancy, intermittent=None, empirical=None):
     segment_matrix(t["segment_matrix"])
     variability(t["segments"])
     tradeoff(opt["uniform_curve"], opt["comparison"], dormancy)
     dormancy_bars(dormancy)
     if intermittent is not None:
         intermittent_forecasts(intermittent)
+    if empirical is not None:
+        empirical_safety_stock(empirical)

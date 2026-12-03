@@ -30,13 +30,15 @@ def rolling_stats(d, n_y1):
     return mean[:, n_y1 - 1:], std[:, n_y1 - 1:]
 
 
-def simulate(d, n_y1, z, price, stats=None):
-    """Returns value matrices (SKU x week): demand, sold, average on-hand inventory."""
+def simulate(d, n_y1, z, price, stats=None, ss=None):
+    """Returns value matrices (SKU x week): demand, sold, average on-hand inventory.
+    ss (SKU x week, optional) replaces the normal-formula safety stock z x sigma x sqrt(3)."""
     demand = d[:, n_y1:]
     n, T = demand.shape
     fc, sd = stats if stats is not None else rolling_stats(d, n_y1)
     L = C.PROTECTION_WEEKS
-    ss = z[:, None] * sd * np.sqrt(L)
+    if ss is None:
+        ss = z[:, None] * sd * np.sqrt(L)
     target = L * fc + ss
 
     arrive = np.zeros((n, T + L))

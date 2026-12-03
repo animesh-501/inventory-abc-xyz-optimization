@@ -2,7 +2,7 @@
 
 **Does textbook ABC/XYZ segmentation actually reduce inventory?** This project segments 4,163 SKUs from two years of real wholesale transactions. It then replays the second year week by week to compare service-level policies: one target for every SKU, textbook ABC/XYZ targets, data-optimized targets, and a simple rule for items that stop selling.
 
-`SQL (DuckDB)` `Python` `pandas` `NumPy` `SciPy` `matplotlib` `Croston / SBA / TSB`
+`SQL (DuckDB)` `Python` `pandas` `NumPy` `SciPy` `matplotlib` `Croston / SBA / TSB` `Empirical safety stock`
 
 ---
 
@@ -14,6 +14,7 @@
 | Targets optimized per segment | −5.7% on the half it was tuned on, **+0.2%** on the half it wasn't |
 | **Stop reordering after 8 weeks without a sale** | **−12.6%** stock for **$2,864** extra lost sales on $7.7M of demand |
 | Croston-type forecast (SBA) on intermittent and lumpy SKUs | **+12.2%** (TSB, a variant that decays when sales stop: −0.1%) |
+| Safety stock read from each SKU's actual 3-week demand (empirical quantiles) | **−12.2%** (−18.5% with the dormancy rule) |
 
 ![Policy trade-off](charts/03_policy_tradeoff.png)
 
@@ -22,6 +23,7 @@
 2. **Tuning targets from data overfit.** Targets fitted on December–May didn't hold up on June–November, a different season. A planner who'd reported the 5.7% "saving" would have been wrong.
 3. **The real waste was items that had stopped selling.** 959 SKUs (23%) that sold in year 1 never sold again in year 2, yet a standard policy kept **16% of average inventory** on them. A dormancy rule cuts $171K of average stock (at selling price) and barely touches revenue: fill rate moves from 88.01% to 87.97%.
 4. **The textbook intermittent-demand forecast made things worse.** Croston/SBA only updates in weeks with a sale, so it kept forecasting **$2.0M** of year-2 demand for 934 items that never sold again. It needed 12% more stock for the same fill rate. TSB fixes that flaw but only matches the 13-week average ([details](#forecasts-built-for-intermittent-demand)).
+5. **Safety stock read off actual demand beat the normal formula, with conditions.** The formula's "95%" level covered only 92% of 3-week periods on items that kept selling. Sizing from each SKU's own last 52 weeks of 3-week demand needed **12.2% less stock** at the same fill rate, and **18.5% less** together with the dormancy rule. Most of the gain is again on items that stopped selling, it needs a full year of history (with 26 weeks it needed 7.9% more stock), and targets above about 94% stop meaning much ([details](#safety-stock-from-actual-demand)).
 
 ![Dormancy rule](charts/04_dormancy_rule.png)
 
@@ -76,6 +78,56 @@ The practical read: on this catalogue, a plain rule for dead items does more tha
 
 ---
 
+## Safety stock from actual demand
+
+The replay sizes safety stock with the normal formula, z × σ × √3, where σ is the trailing 52-week standard deviation of weekly demand. That assumes weekly demand is roughly bell-shaped and independent from week to week. For lumpy items neither holds.
+
+**Check first: does "95%" cover 95%?** For each SKU and week of year 2, the order-up-to level is compared with the demand that actually came in the next 3 weeks (lead time plus review).
+
+| SKUs that sold in year 2 | Normal formula at 95% | Empirical at 95% |
+|---|---|---|
+| All (3,204) | 92.1% | 94.1% |
+| Smooth (131) | 92.8% | 94.7% |
+| Erratic (714) | 93.2% | 95.2% |
+| Intermittent (624) | 90.5% | 92.9% |
+| Lumpy (1,735) | 92.3% | 94.0% |
+
+The formula falls short in every class, worst on intermittent items. Neither number is the 88% revenue fill rate: stockouts land on the big weeks, so they cost more revenue than their share of weeks.
+
+**Test.** Every week, for each SKU, take the 3-week demand totals from the last 52 weeks (50 overlapping windows, past data only) and read the service target straight off that list. The forecast stays the 13-week average; safety stock becomes the chosen percentile of the 3-week totals minus their average. A second version drops the forecast and uses the percentile itself as the order-up-to level. Both run across the same service targets as today and are compared at today's 88.0% fill rate on the full year 2. Nothing is fitted.
+
+| Safety stock method | Stock vs today at the same fill rate |
+|---|---|
+| Normal formula (today) | — |
+| Empirical: forecast + percentile above the average | **−12.2%** |
+| Empirical: percentile as the order-up-to level, no forecast | −8.0% |
+| Normal formula + 8-week dormancy rule | −12.4% |
+| Empirical + 8-week dormancy rule | **−18.5%** |
+
+![Empirical safety stock](charts/06_empirical_safety_stock.png)
+
+**Where the 12.2% comes from.** The empirical method reaches today's fill rate at a 91.7% target. At that point:
+
+- **Items that never sold again: −$106K**, about half the stock held on them. The 92nd percentile of 50 windows is the 5th largest. An item that sold in a single week of the last 52 has only 3 non-zero windows, so its percentile is zero and it stops getting safety stock. The normal formula keeps safety stock on an item for a full year after its last sale, since one sale in the window is enough to give it a standard deviation. This overlaps with the dormancy rule, which is why the two together save 18.5% and the empirical method adds about 7% on top of the rule.
+- **Items that kept selling: −$58K (−5.1%).** Lumpy items give up $75K of stock and their fill slips from 82.9% to 82.0%; intermittent items get $26K more and their fill rises from 89.4% to 90.8%. Smooth and erratic items barely move.
+
+**Two warnings before using it.**
+
+1. **High targets break down.** With 50 overlapping windows, one big order sits in 3 of them. For 49% of SKUs, the three largest windows all contain the same single week. Going from a 94% to a 96% target asks to cover that week, and stock jumps 63%. With a year of history, targets above about 94% mean "cover the biggest order of the year".
+2. **It needs a long history.** The result depends on how many weeks the percentile is read from:
+
+| History used | Stock vs today at the same fill rate |
+|---|---|
+| 26 weeks | +7.9% |
+| 52 weeks | −12.2% |
+| All history to date (52 to 104 weeks) | −13.0% |
+
+With 26 weeks the list holds 24 windows, and the percentile is set by one or two orders.
+
+The practical read: for lumpy and intermittent items with a year or more of sales history, reading safety stock from the item's own demand works better than the normal formula. Keep the target below about 94%, and keep the dormancy rule, which does as much on its own.
+
+---
+
 ## How the replay works
 
 | | |
@@ -94,13 +146,13 @@ The **dormancy rule** sets a SKU's order-up-to level to zero once it has had no 
 ## Data cleaning worth knowing about
 
 - **Duplicated week.** The source was built by stacking two yearly files that overlap on 1–9 December 2010. Every row in that window appears twice (elsewhere only 2% of rows have an exact twin), so the SQL keeps one copy ([`sql/02_clean_sales.sql`](sql/02_clean_sales.sql)).
-- **Cancellations are netted, not deleted.** One 80,995-unit order was cancelled the same day. Dropping only the cancellation line would have left a phantom order that dwarfs a year of normal demand.
+- **Cancellations are netted against their orders.** One 80,995-unit order was cancelled the same day. Dropping only the cancellation line would have left a phantom order that dwarfs a year of normal demand.
 - Postage, fees and manual adjustments (non-product codes) are excluded.
 
 ## Limits
 
 - No cost data, so inventory is valued at selling price. Percentage comparisons hold; dollar figures overstate inventory at cost.
-- Normal-distribution safety stock is a poor fit for lumpy demand. Croston-type forecasts are tested above; sizing safety stock from empirical demand-over-lead-time quantiles is the remaining test.
+- Normal-distribution safety stock is a poor fit for lumpy demand. Croston-type forecasts and empirical 3-week quantiles are both tested above. The empirical version uses overlapping windows, so one big order counts three times; a bootstrap of weekly demand or a fitted lumpy-demand distribution (such as negative binomial) would be the next test.
 - Lead time is assumed fixed at 2 weeks, with no order minimums or case packs.
 
 ---
@@ -113,7 +165,7 @@ pip install -r requirements.txt
 python run_all.py
 ```
 
-A full run takes a few seconds and regenerates all outputs; console output is in [`outputs/run_log.txt`](outputs/run_log.txt).
+A full run takes about 15 seconds and regenerates all outputs; console output is in [`outputs/run_log.txt`](outputs/run_log.txt).
 
 ```
 sql/
@@ -126,10 +178,13 @@ src/
   inventory.py             week-by-week replenishment replay
   optimize.py              uniform vs textbook vs optimized targets; dormancy rule
   intermittent.py          Syntetos-Boylan classes; SBA and TSB forecasts in the same replay
+  empirical.py             safety stock from percentiles of actual 3-week demand; coverage check
   charts.py
 outputs/
   summary.csv  policy_comparison.csv  dormancy_rule.csv  targets_by_segment.csv
   segment_matrix.csv  sku_segments.csv  uniform_tradeoff.csv
   demand_classes.csv  intermittent_comparison.csv  intermittent_tradeoff.csv
   intermittent_accuracy.csv  intermittent_sensitivity.csv
+  empirical_comparison.csv  empirical_tradeoff.csv  empirical_coverage.csv
+  empirical_by_class.csv  empirical_same_fill_split.csv  empirical_sensitivity.csv
 ```

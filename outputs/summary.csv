@@ -26,3 +26,9 @@ tsb_dormancy8_vs_current_same_fill,-0.13489266548375578
 ma13_forecast_on_dead_skus,22492.475000000002
 sba_forecast_on_dead_skus,1985985.4960520563
 tsb_forecast_on_dead_skus,57071.47612221778
+empirical_ss_vs_current_same_fill,-0.12254370039632201
+empirical_order_up_to_vs_current_same_fill,-0.07964581656281466
+empirical_ss_dormancy8_vs_current_same_fill,-0.18501294687168401
+empirical_ss_matched_target,0.9174519257154314
+normal95_coverage_3wk_live,0.9212734082397004
+empirical95_coverage_3wk_live,0.9409550561797753
