@@ -11,7 +11,7 @@ The project is written up as a company case: a UK online gift wholesaler whose i
 | # | Chapter | Status | Result so far |
 |---|---|---|---|
 | 1 | Company and question | Done | Inventory manager: service targets, when to stop reordering, safety stock for lumpy items |
-| 2 | Data audit | Done | Duplicated week removed; cancellations netted against their orders; no cost data |
+| 2 | Data audit | Done | Duplicated week removed; cancellations netted against their orders; no cost data. [Data plan](case-study/02_data_plan.md): prices are in pounds sterling, so money labels move from $ to £ in inventory week |
 | 3 | What happened | Done | 24% of products make 80% of revenue; 92% are erratic ("Z") |
 | 4 | Why | Partly there | Customers order in batches; which customers drive it is next |
 | 5 | What will happen | Done | Croston/SBA needs 12.2% more stock; TSB matches the 13-week average |

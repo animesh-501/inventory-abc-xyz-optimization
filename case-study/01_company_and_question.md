@@ -51,12 +51,12 @@ Also in the room:
 
 ## The analyst's question list
 
-The case is worked through in this order. Status as of December 3, 2026.
+The case is worked through in this order. Status as of December 5, 2026.
 
 | # | Question | Status | Where |
 |---|---|---|---|
 | 1 | Who is asking, and what do they decide? | Done | this file |
-| 2 | What is in the data, and what is missing? | Done: a duplicated week, a cancelled 80,995-unit order netted against its order, non-product codes removed; no cost, stock or lead-time data | [README](../README.md#data-cleaning-worth-knowing-about) |
+| 2 | What is in the data, and what is missing? | Done: a duplicated week, a cancelled 80,995-unit order netted against its order, non-product codes removed; no cost, stock or lead-time data. Prices are in pounds sterling; money below is written in $ until the relabel in inventory week | [README](../README.md#data-cleaning-worth-knowing-about), [data plan](02_data_plan.md) |
 | 3 | What happened? ABC/XYZ segments | Done: 24% of products make 80% of revenue; 92% of products are erratic ("Z") | [README](../README.md#segmentation-year-1) |
 | 4 | Why is demand so lumpy? | Partly there: customers order in batches. Next: which customers drive each item's demand | [README](../README.md#segmentation-year-1) |
 | 5 | What will happen? | Done: Croston/SBA, TSB and empirical 3-week demand quantiles. Next: product lifecycle and an end-of-life warning | [README](../README.md#forecasts-built-for-intermittent-demand) |
